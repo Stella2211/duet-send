@@ -143,6 +143,8 @@ bun run build
 
 ## 5. 環境変数を設定する（必要なものだけ）
 
+このリポジトリの外で動く Claude Code（Stop hook を含む）から使う場合は、ユーザー設定の `settings.json` の `"env"` にも `DUET_ROUTES_FILE_ID` を設定してください。[hook の環境変数](#hook-の環境変数) を参照してください。
+
 | 変数 | 必要になるとき |
 | --- | --- |
 | `DUET_ROUTES_FILE_ID` | 必ず設定します（`DUET_SESSION_ID` だけで使う場合を除く）。ルーティング表のファイルの Drive ファイルID |
@@ -367,19 +369,25 @@ jq --arg bun "$BUN" --arg send "$SEND" \
 
 ### hook の環境変数
 
-hook は Claude Code の環境変数を引き継ぐので、手順5の変数は、設定したあとに起動した Claude Code なら効きます。デスクトップアプリやエディタから Claude Code を起動していて、hook が `claude` やほかの設定を見つけられないときは、同じ `settings.json` の `"env"` に書いてください。Claude Code は、hook を含め自分が起動するプログラムにこれを渡します。
+hook は Claude Code の環境変数を引き継ぎます。**`DUET_ROUTES_FILE_ID` は、ユーザー設定の `settings.json`（上の「書く場所」を参照）の `"env"` に設定してください。** Claude Code は、どのフォルダで作業していても、hook を含め自分が起動するプログラムにこれを渡します。
+
+duet-send のフォルダの `.env` に書くだけでは足りません。Bun は実行したフォルダの `.env` を読みますが、hook は Claude Code が作業しているプロジェクトで動くためです。手順5の変数が効くのは、その変数を持つ環境から Claude Code を起動した場合だけで、デスクトップアプリやエディタから起動すると効かないことがあります。IDがなく `DUET_SESSION_ID` もないと何も送られず、エラーは誰の目にも触れません。
+
+ファイルがすでにある場合は置き換えないでください。最上位（`"hooks"` の隣）に `"env"` を足し、すでに `"env"` があればその中にキーを足します。
 
 ```json
 {
   "env": {
-    "DUET_CLAUDE_BIN": "/Users/you/.local/bin/claude"
+    "DUET_ROUTES_FILE_ID": "<FILE_ID>"
   }
 }
 ```
 
+hook が `claude` を見つけられないときは、同じ `"env"` に `DUET_CLAUDE_BIN` も足し、自分のパソコンの `claude` のフルパスを書いてください（Windows では `claude.exe` を指定し、`\` は `\\` と書きます）。ほかに使っている変数も同じように足します。`"env"` が効くのは Claude Code だけです。定期実行やほかのプログラムでは、それぞれに変数を設定してください（手順7）。
+
 ### 確認する
 
-1. `"command"` と `"args"` に書いた2つのパスをそのまま使い、Claude Code が渡す内容のサンプルで hook を手で動かします。書いたパスが正しいかを確認するもので、何も送りません。
+1. `"command"` と `"args"` に書いた2つのパスをそのまま使い、Claude Code が渡す内容のサンプルで hook を手で動かします。書いたパスが正しいかを確認するもので、何も送りません。手で実行する場合、`settings.json` の `"env"` は読まれないため、`"env"` の確認にはなりません（下の手順3で確認します）。また、今いるフォルダの `.env` やシェルの変数のおかげで成功しているだけのこともあります。`DUET_ROUTES_FILE_ID` や `DUET_CLAUDE_BIN` を `"env"` にだけ設定していて、見つからないと表示される場合は、先にこのシェルにも設定してください（macOS、Linux：`export DUET_ROUTES_FILE_ID="<FILE_ID>"`、PowerShell：`$env:DUET_ROUTES_FILE_ID = "<FILE_ID>"`）。
 
    macOS と Linux：
 
@@ -452,6 +460,9 @@ Duet がルールのカードを出すので、承認してください。ルー
 
 **`no destination: set DUET_ROUTES_FILE_ID ...`**
 duet-send を動かすシェルやジョブで `DUET_ROUTES_FILE_ID`（手順5）を設定するか、`DUET_SESSION_ID` を設定してください。
+
+**duet-send のフォルダでは送れるのに、リポジトリの外（別のプロジェクトや Stop hook）では送信されない**
+IDが duet-send のフォルダの `.env` にしか設定されていない可能性があります。ほかのフォルダから実行すると、Bun はそのファイルを読みません。Claude Code とその hook には、ユーザー設定の `settings.json` の `"env"` に `DUET_ROUTES_FILE_ID` を設定してください（手順8の「hook の環境変数」）。ほかのプログラムや定期実行では、それぞれの環境に設定します（手順7）。hook は気づかれずに失敗するため、hook からのエラーは表示されません。
 
 **`DUET_ROUTES_FILE_ID does not look like a Google Drive file id`**
 値はIDだけ（英数字、`-`、`_`）にしてください。リンク全体ではありません。ファイルのリンクの `/d/` の後ろの部分、または `id=` の値です。

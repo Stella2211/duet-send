@@ -76,6 +76,16 @@ bun /path/to/duet-send/send.ts --tag "[Backup job]" "Backup finished"
 
 Optional: duet-send can also run as a Claude Code [Stop hook](https://code.claude.com/docs/en/hooks#stop) (`send.ts --hook`), so the coordinator hears about it each time Claude Code on your computer finishes a response. See [step 8 of the setup guide](docs/setup-guide.md#8-optional-tell-the-coordinator-when-claude-code-finishes-stop-hook).
 
+**Using it from a Stop hook, or from Claude Code outside this repository:** set `DUET_ROUTES_FILE_ID` in the `"env"` block of `~/.claude/settings.json` (Windows: `%USERPROFILE%\.claude\settings.json`). A `.env` file in the duet-send folder is not enough: Bun reads `.env` from the folder it is run in, so a session working in another folder doesn't see it, and in a hook the send then fails silently. Don't replace an existing file: add the `"env"` block at the top level, or if there is one already, add the key inside it:
+
+```json
+{
+  "env": {
+    "DUET_ROUTES_FILE_ID": "<FILE_ID>"
+  }
+}
+```
+
 ## Where the session id comes from
 
 The routes table is one line of JSON, and it is the **file name** of the routes file:
