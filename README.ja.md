@@ -76,6 +76,16 @@ bun /path/to/duet-send/send.ts --tag "[バックアップ]" "バックアップ�
 
 任意で、duet-send を Claude Code の [Stop hook](https://code.claude.com/docs/ja/hooks#stop) として動かすこともできます（`send.ts --hook`）。手元の Claude Code が応答を終えるたびに、コーディネーターに知らせます。[導入ガイドの手順8](docs/setup-guide.ja.md#8-任意claude-code-が作業を終えたらコーディネーターに知らせるstop-hook) を見てください。
 
+**Stop hook や、このリポジトリの外で動く Claude Code から使う場合：** `~/.claude/settings.json`（Windows は `%USERPROFILE%\.claude\settings.json`）の `"env"` に `DUET_ROUTES_FILE_ID` を設定してください。duet-send のフォルダの `.env` に書くだけでは足りません。Bun は実行したフォルダの `.env` を読むため、別のフォルダで作業するセッションからは見えず、hook では送信が気づかれずに失敗します。ファイルがすでにある場合は置き換えず、最上位に `"env"` を足します。すでに `"env"` があれば、その中にキーを足します。
+
+```json
+{
+  "env": {
+    "DUET_ROUTES_FILE_ID": "<FILE_ID>"
+  }
+}
+```
+
 ## セッションIDの読み込み先
 
 ルーティング表は1行の JSON で、ルーティング表のファイルの **ファイル名** になっています。

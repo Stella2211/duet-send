@@ -143,6 +143,8 @@ bun run build
 
 ## 5. Set environment variables (only the ones you need)
 
+To use duet-send from Claude Code working outside this repository (including the Stop hook), also set `DUET_ROUTES_FILE_ID` in the `"env"` block of your user `settings.json`: see [Environment variables for the hook](#environment-variables-for-the-hook).
+
 | Variable | When you need it |
 | --- | --- |
 | `DUET_ROUTES_FILE_ID` | Always, unless you use `DUET_SESSION_ID` alone: the Drive file id of the routes file |
@@ -367,19 +369,25 @@ About these settings:
 
 ### Environment variables for the hook
 
-The hook runs with Claude Code's environment, so the variables from step 5 apply when Claude Code was started after you set them. If you start Claude Code from the desktop app or an editor and the hook can't find `claude` or your other settings, add them to the `"env"` block of the same `settings.json`. Claude Code passes it to the programs it starts, hooks included:
+The hook runs with Claude Code's environment. **Set `DUET_ROUTES_FILE_ID` in the `"env"` block of your user `settings.json`** (see "Where to put it" above). Claude Code passes that block to the programs it starts, hooks included, whichever folder it is working in.
+
+A `.env` file in the duet-send folder is not enough: Bun reads `.env` from the folder it is run in, and the hook runs for whatever project Claude Code is working in. Variables from step 5 apply only when Claude Code was started from an environment that has them, which may not be the case for the desktop app or an editor. Without the id (and without `DUET_SESSION_ID`), nothing is sent, and nobody sees the error.
+
+Don't replace an existing file: add the `"env"` block at the top level, next to `"hooks"`, or if there is one already, add the key inside it.
 
 ```json
 {
   "env": {
-    "DUET_CLAUDE_BIN": "/Users/you/.local/bin/claude"
+    "DUET_ROUTES_FILE_ID": "<FILE_ID>"
   }
 }
 ```
 
+If the hook can't find `claude`, also add `DUET_CLAUDE_BIN` to the same block, with the full path of `claude` on your computer (on Windows, `claude.exe`, with each `\` written `\\`). Add other variables you use the same way. The `"env"` block applies to Claude Code only; scheduled jobs and other programs need the variables set for them (step 7).
+
 ### Check it
 
-1. Run the hook by hand, with exactly the two paths you wrote in `"command"` and `"args"`, and a sample of what Claude Code sends. This checks those paths and sends nothing.
+1. Run the hook by hand, with exactly the two paths you wrote in `"command"` and `"args"`, and a sample of what Claude Code sends. This checks those paths and sends nothing. A run by hand doesn't read the `"env"` block of `settings.json`, so it doesn't check that block (step 3 below does). The run may also succeed only because of a `.env` file in the current folder or variables in your shell. If `DUET_ROUTES_FILE_ID` or `DUET_CLAUDE_BIN` is set only in `"env"` and the run reports it missing, set it in this shell first (macOS, Linux: `export DUET_ROUTES_FILE_ID="<FILE_ID>"`; PowerShell: `$env:DUET_ROUTES_FILE_ID = "<FILE_ID>"`).
 
    macOS and Linux:
 
@@ -452,6 +460,9 @@ Version 0.3 no longer uses `gws`, the Drive file description or `duet-coordinato
 
 **`no destination: set DUET_ROUTES_FILE_ID ...`**
 Set `DUET_ROUTES_FILE_ID` (step 5) in the shell or job that runs duet-send, or set `DUET_SESSION_ID`.
+
+**Sending works in the duet-send folder, but not from outside the repository (another project, or the Stop hook)**
+The id is probably set only in a `.env` file in the duet-send folder, which Bun doesn't read when run from another folder. For Claude Code and its hooks, set `DUET_ROUTES_FILE_ID` in the `"env"` block of your user `settings.json` (step 8, "Environment variables for the hook"). For other programs and scheduled jobs, set it in their own environment (step 7). A hook fails silently, so you won't see an error from it.
 
 **`DUET_ROUTES_FILE_ID does not look like a Google Drive file id`**
 The value must be only the id (letters, digits, `-` and `_`), not the whole link. It is the part after `/d/` in the file's link, or the `id=` value.
