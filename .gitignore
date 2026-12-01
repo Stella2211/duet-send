@@ -2,5 +2,6 @@ node_modules/
 dist/
 *.log
 .DS_Store
+.env
 # never commit your own id file
 duet-coordinator-session-id.txt
